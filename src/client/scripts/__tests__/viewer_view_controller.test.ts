@@ -10,6 +10,7 @@ import {
   renderSearchResults,
   triggerPdfDownload,
 } from '../viewer_view_controller';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 vi.mock('../api_client');
 
@@ -155,6 +156,8 @@ describe('renderExamResultDetail', () => {
     recordedAt: document.createElement('dd'),
     prohibitedOperationLabel: document.createElement('dt'),
     prohibitedOperationCount: document.createElement('dd'),
+    copyPasteBreakdownLabel: document.createElement('dt'),
+    copyPasteBreakdown: document.createElement('dd'),
     scoreCmyk: (() => {
       const el = document.createElement('div');
       el.innerHTML = '<span class="paper">0</span><span class="plate">0</span>';
@@ -201,6 +204,7 @@ describe('renderExamResultDetail', () => {
       },
     ],
     prohibitedOperationCount: 0,
+    copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
     ...overrides,
   });
 
@@ -236,6 +240,35 @@ describe('renderExamResultDetail', () => {
 
     expect(elements.prohibitedOperationLabel.style.display).toBe('none');
     expect(elements.prohibitedOperationCount.style.display).toBe('none');
+    expect(elements.copyPasteBreakdownLabel.style.display).toBe('none');
+    expect(elements.copyPasteBreakdown.style.display).toBe('none');
+  });
+
+  test('【正常系】禁止操作回数が1回以上の場合、コピー・ペースト内訳を全6区分、区分の定義順に表示する', () => {
+    const elements = buildElements();
+
+    renderExamResultDetail(
+      elements,
+      buildDetail({
+        prohibitedOperationCount: 4,
+        copyPasteBreakdown: {
+          ...createEmptyCopyPasteBreakdown(),
+          問題文10文字未満コピー: 2,
+          外部から30文字以上ペースト: 1,
+        },
+      }),
+    );
+
+    expect(elements.copyPasteBreakdownLabel.style.display).toBe('');
+    expect(elements.copyPasteBreakdown.style.display).toBe('flex');
+    expect(Array.from(elements.copyPasteBreakdown.children).map((el) => el.textContent)).toEqual([
+      '問題文10文字未満コピー：2回',
+      '問題文10文字以上30文字未満コピー：0回',
+      '問題文30文字以上コピー：0回',
+      '外部から10文字未満ペースト：0回',
+      '外部から10文字以上30文字未満ペースト：0回',
+      '外部から30文字以上ペースト：1回',
+    ]);
   });
 
   test('【正常系】1回以上の結果を表示した後に0回の結果を選択すると非表示に戻る', () => {
@@ -246,6 +279,7 @@ describe('renderExamResultDetail', () => {
 
     expect(elements.prohibitedOperationCount.style.display).toBe('none');
     expect(elements.prohibitedOperationCount.textContent).toBe('—');
+    expect(elements.copyPasteBreakdown.children).toHaveLength(0);
   });
 
   test('社員番号・所属が両方とも空の場合は"—"を表示する（入社希望者）', () => {
@@ -330,6 +364,8 @@ describe('bindViewerAccessKeyScreen', () => {
           <dd id="viewer-detail-recorded-at"></dd>
           <dt id="viewer-detail-prohibited-operation-label"></dt>
           <dd id="viewer-detail-prohibited-operation-count"></dd>
+          <dt id="viewer-detail-copy-paste-breakdown-label"></dt>
+          <dd id="viewer-detail-copy-paste-breakdown"></dd>
           <div id="viewer-detail-score-cmyk"><span class="paper">0</span></div>
           <p id="viewer-detail-choice-summary"></p>
           <table><tbody id="viewer-detail-category-table-body"></tbody></table>
@@ -409,6 +445,7 @@ describe('bindViewerAccessKeyScreen', () => {
       questionCount: 1,
       answerDetails: [],
       prohibitedOperationCount: 0,
+      copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
     });
     vi.mocked(apiClient.downloadExamResultPdf).mockResolvedValue({ base64: btoa('PDF'), fileName: '受験結果.pdf' });
 

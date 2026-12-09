@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ParsedExamResultRow } from '../../models/exam_result_row';
 import { buildExamResultDetail } from '../exam_result_detail_builder';
+import { createEmptyCopyPasteBreakdown } from '../../../../shared/types/copy_paste_breakdown';
 
 const buildRow = (overrides: Partial<ParsedExamResultRow> = {}): ParsedExamResultRow => ({
   rowNumber: 5,
@@ -26,6 +27,7 @@ const buildRow = (overrides: Partial<ParsedExamResultRow> = {}): ParsedExamResul
     },
   ],
   prohibitedOperationCount: 0,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
   ...overrides,
 });
 

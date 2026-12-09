@@ -1,4 +1,5 @@
 import type { AnswerDetail } from '../../../shared/types/answer_detail';
+import type { CopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 /** 「受験結果」シート1行分を構造化した内部表現（15章、閲覧画面用）。 */
 export interface ParsedExamResultRow {
@@ -16,4 +17,6 @@ export interface ParsedExamResultRow {
   answerDetails: readonly AnswerDetail[];
   /** U列の禁止操作回数（9-5章）。空欄・不正な値の場合は0。 */
   prohibitedOperationCount: number;
+  /** V列のコピー・ペースト内訳（9-5章）。空欄・JSONとして解釈できない場合は全区分0。 */
+  copyPasteBreakdown: CopyPasteBreakdown;
 }

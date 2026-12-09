@@ -29,5 +29,6 @@ export const buildExamResultDetail = (row: ParsedExamResultRow): ExamResultDetai
     questionCount: aggregated.questionCount,
     answerDetails: row.answerDetails,
     prohibitedOperationCount: row.prohibitedOperationCount,
+    copyPasteBreakdown: row.copyPasteBreakdown,
   };
 };

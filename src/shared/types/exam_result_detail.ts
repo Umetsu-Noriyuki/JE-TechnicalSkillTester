@@ -1,4 +1,5 @@
 import type { AnswerDetail } from './answer_detail';
+import type { CopyPasteBreakdown } from './copy_paste_breakdown';
 import type { CategoryScore } from './scoring_result';
 import type { ExamResultSummary } from './exam_result_search';
 
@@ -16,4 +17,6 @@ export interface ExamResultDetail extends ExamResultSummary {
   answerDetails: readonly AnswerDetail[];
   /** U列の禁止操作回数（9-5章）。1以上の場合のみ閲覧画面・PDFに表示する。 */
   prohibitedOperationCount: number;
+  /** V列のコピー・ペースト内訳（9-5章）。禁止操作回数が1以上の場合のみ閲覧画面・PDFに表示する。 */
+  copyPasteBreakdown: CopyPasteBreakdown;
 }

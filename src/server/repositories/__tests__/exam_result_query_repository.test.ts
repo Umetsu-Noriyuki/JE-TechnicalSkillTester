@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getRowValues, getSheetValues } from '../../infrastructure/spreadsheet_client';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 import { findAllExamResultRows, findExamResultRowByRowNumber } from '../exam_result_query_repository';
 
 vi.mock('../../infrastructure/spreadsheet_client', () => ({
@@ -130,17 +131,62 @@ describe('findAllExamResultRows', () => {
   });
 });
 
+describe('findAllExamResultRows（V列：コピー・ペースト内訳）', () => {
+  const rowWithCopyPasteBreakdown = (value: unknown): unknown[] => [
+    ...rowWithProhibitedOperationCount(1),
+    value,
+  ];
+  const mockSingleRow = (row: unknown[]): void => {
+    vi.mocked(getSheetValues).mockReturnValue([['記録日時', '受験者区分', '氏名'], row]);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('【正常系】V列のJSONをコピー・ペースト内訳として読み取る', () => {
+    const breakdownJson = JSON.stringify({
+      問題文30文字以上コピー: 3,
+      外部から10文字未満ペースト: 1,
+    });
+    mockSingleRow(rowWithCopyPasteBreakdown(breakdownJson));
+
+    expect(findAllExamResultRows()[0]?.copyPasteBreakdown).toEqual({
+      ...createEmptyCopyPasteBreakdown(),
+      問題文30文字以上コピー: 3,
+      外部から10文字未満ペースト: 1,
+    });
+  });
+
+  test('【正常系】V列が存在しない（V列追加前に記録された）行は全区分0として扱う', () => {
+    mockSingleRow(rowWithProhibitedOperationCount(1));
+
+    expect(findAllExamResultRows()[0]?.copyPasteBreakdown).toEqual(createEmptyCopyPasteBreakdown());
+  });
+
+  test.each([
+    ['空欄', ''],
+    ['JSONとして解釈できない文字列', '{壊れた'],
+    ['数値', 3],
+    ['JSON配列', '[1,2]'],
+  ])('【異常系】V列が%sの場合は全区分0として扱う', (_label, value) => {
+    mockSingleRow(rowWithCopyPasteBreakdown(value));
+
+    expect(findAllExamResultRows()[0]?.copyPasteBreakdown).toEqual(createEmptyCopyPasteBreakdown());
+  });
+});
+
 describe('findExamResultRowByRowNumber', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test('指定した行番号のA〜U列を読み取り、構造化して返す', () => {
+  test('指定した行番号のA〜V列を読み取り、構造化して返す', () => {
     vi.mocked(getRowValues).mockReturnValue(rowWithProhibitedOperationCount(2));
 
     const result = findExamResultRowByRowNumber(5);
 
-    expect(getRowValues).toHaveBeenCalledWith('受験結果', 5, 1, 21);
+    expect(getRowValues).toHaveBeenCalledWith('受験結果', 5, 1, 22);
     expect(result).toMatchObject({ rowNumber: 5, name: '佐藤 美咲', prohibitedOperationCount: 2 });
   });
 

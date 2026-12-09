@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ParsedExamResultRow } from '../../models/exam_result_row';
 import { filterExamResultRows } from '../exam_result_search';
+import { createEmptyCopyPasteBreakdown } from '../../../../shared/types/copy_paste_breakdown';
 
 const buildRow = (overrides: Partial<ParsedExamResultRow> = {}): ParsedExamResultRow => ({
   rowNumber: 2,
@@ -13,6 +14,7 @@ const buildRow = (overrides: Partial<ParsedExamResultRow> = {}): ParsedExamResul
   durationText: '27分41秒（時間内に終了）',
   answerDetails: [],
   prohibitedOperationCount: 0,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
   ...overrides,
 });
 

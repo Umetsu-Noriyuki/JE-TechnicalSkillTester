@@ -3,6 +3,7 @@ import type { DescriptiveScoreCell, ExamResultRecord } from '../../domain/models
 import { withLock } from '../../infrastructure/lock_service_client';
 import { appendSheetRow, getRowValues, setRowValues } from '../../infrastructure/spreadsheet_client';
 import { appendExamResult, isDescriptiveScoringPending, updateExamResultAfterDescriptiveScoring } from '../result_repository';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 vi.mock('../../infrastructure/spreadsheet_client', () => ({
   appendSheetRow: vi.fn(),
@@ -30,6 +31,7 @@ const buildRecord = (overrides: Partial<ExamResultRecord> = {}): ExamResultRecor
   answerDetailsJson: '[{"questionId":"q1"}]',
   descriptiveScoreCells: ['pending', 'pending'],
   prohibitedOperationCount: 3,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
   ...overrides,
 });
 
@@ -39,7 +41,7 @@ describe('appendExamResult', () => {
     vi.mocked(appendSheetRow).mockReturnValue(5);
   });
 
-  test('ロックを取得したうえで「受験結果」シートへA〜U列の順で1行追記し、追記した行番号を返す', () => {
+  test('ロックを取得したうえで「受験結果」シートへA〜V列の順で1行追記し、追記した行番号を返す', () => {
     const record = buildRecord();
 
     const resultId = appendExamResult(record);
@@ -67,6 +69,7 @@ describe('appendExamResult', () => {
       '',
       '',
       3,
+      JSON.stringify(createEmptyCopyPasteBreakdown()),
     ]);
     expect(resultId).toBe(5);
   });
@@ -75,8 +78,30 @@ describe('appendExamResult', () => {
     appendExamResult(buildRecord({ prohibitedOperationCount: 7 }));
 
     const [, row] = vi.mocked(appendSheetRow).mock.calls[0] ?? [];
-    expect(row).toHaveLength(21);
     expect(row?.[20]).toBe(7);
+  });
+
+  test('【正常系】コピー・ペースト内訳をV列（22列目）に、区分名をキーとするJSONで記録する', () => {
+    appendExamResult(
+      buildRecord({
+        copyPasteBreakdown: {
+          ...createEmptyCopyPasteBreakdown(),
+          問題文10文字未満コピー: 2,
+          外部から30文字以上ペースト: 1,
+        },
+      }),
+    );
+
+    const [, row] = vi.mocked(appendSheetRow).mock.calls[0] ?? [];
+    expect(row).toHaveLength(22);
+    expect(JSON.parse(String(row?.[21]))).toEqual({
+      問題文10文字未満コピー: 2,
+      問題文10文字以上30文字未満コピー: 0,
+      問題文30文字以上コピー: 0,
+      外部から10文字未満ペースト: 0,
+      外部から10文字以上30文字未満ペースト: 0,
+      外部から30文字以上ペースト: 1,
+    });
   });
 
   test('【正常系】禁止操作が0回の場合はU列に0を記録する', () => {
@@ -112,7 +137,7 @@ describe('appendExamResult', () => {
     appendExamResult(record);
 
     const [, row] = vi.mocked(appendSheetRow).mock.calls[0] ?? [];
-    expect(row?.slice(12)).toEqual(['[{"questionId":"q1"}]', '', '', '', '', '', '', '', 3]);
+    expect(row?.slice(12, 20)).toEqual(['[{"questionId":"q1"}]', '', '', '', '', '', '', '']);
   });
 });
 
@@ -149,7 +174,7 @@ describe('updateExamResultAfterDescriptiveScoring', () => {
     ]);
   });
 
-  test('【正常系】U列（禁止操作回数）は上書きしない（書き込み範囲がT列までに収まる）', () => {
+  test('【正常系】U列（禁止操作回数）・V列（コピー・ペースト内訳）は上書きしない（書き込み範囲がT列までに収まる）', () => {
     updateExamResultAfterDescriptiveScoring(5, {
       overallCorrectRate: 85,
       categoryScores: [],

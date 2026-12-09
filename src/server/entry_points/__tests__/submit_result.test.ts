@@ -4,6 +4,7 @@ import type { Question } from '../../domain/models/question';
 import * as questionRepository from '../../repositories/question_repository';
 import * as resultRepository from '../../repositories/result_repository';
 import { normalizeProhibitedOperationCount, submitResult } from '../submit_result';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 vi.mock('../../repositories/question_repository');
 vi.mock('../../repositories/result_repository');
@@ -45,6 +46,7 @@ const buildPayload = (overrides: Partial<AnswerPayload> = {}): AnswerPayload => 
   elapsedSeconds: 1000,
   isTimedOut: false,
   prohibitedOperationCount: 0,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
   ...overrides,
 });
 
@@ -156,6 +158,31 @@ describe('submitResult', () => {
 
     const record = vi.mocked(resultRepository.appendExamResult).mock.calls[0]?.[0];
     expect(record?.prohibitedOperationCount).toBe(0);
+    expect(resultRepository.appendExamResult).toHaveBeenCalledTimes(1);
+  });
+
+  test('【正常系】コピー・ペースト内訳をそのまま受験結果に記録する', () => {
+    const copyPasteBreakdown = {
+      ...createEmptyCopyPasteBreakdown(),
+      問題文10文字以上30文字未満コピー: 2,
+    };
+
+    submitResult(buildPayload({ copyPasteBreakdown }));
+
+    const record = vi.mocked(resultRepository.appendExamResult).mock.calls[0]?.[0];
+    expect(record?.copyPasteBreakdown).toEqual(copyPasteBreakdown);
+  });
+
+  test('【異常系】コピー・ペースト内訳が不正な値の場合は正規化して記録し、記録処理は継続する', () => {
+    const tamperedBreakdown = {
+      問題文10文字未満コピー: -5,
+      不明な区分: 9,
+    } as unknown as AnswerPayload['copyPasteBreakdown'];
+
+    submitResult(buildPayload({ copyPasteBreakdown: tamperedBreakdown }));
+
+    const record = vi.mocked(resultRepository.appendExamResult).mock.calls[0]?.[0];
+    expect(record?.copyPasteBreakdown).toEqual(createEmptyCopyPasteBreakdown());
     expect(resultRepository.appendExamResult).toHaveBeenCalledTimes(1);
   });
 });
