@@ -1,5 +1,6 @@
 import { ROLE_LABELS } from '../../shared/constants';
 import type { AnswerPayload } from '../../shared/types/answer_payload';
+import { normalizeCopyPasteBreakdown } from '../../shared/types/copy_paste_breakdown';
 import { isExamineeRole } from '../../shared/types/examinee_role';
 import type { ScoringResult } from '../../shared/types/scoring_result';
 import type { SubmitResultResponse } from '../../shared/types/submit_result_response';
@@ -66,6 +67,7 @@ export const submitResult = (payload: AnswerPayload): SubmitResultResponse => {
     answerDetailsJson: JSON.stringify(answerDetails),
     descriptiveScoreCells,
     prohibitedOperationCount: normalizeProhibitedOperationCount(payload.prohibitedOperationCount),
+    copyPasteBreakdown: normalizeCopyPasteBreakdown(payload.copyPasteBreakdown),
   };
 
   const resultId = appendExamResult(record);

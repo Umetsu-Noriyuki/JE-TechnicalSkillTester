@@ -5,6 +5,7 @@ import type { Question } from '../../domain/models/question';
 import * as questionRepository from '../../repositories/question_repository';
 import * as resultRepository from '../../repositories/result_repository';
 import { scoreDescriptiveQuestions } from '../score_descriptive_questions';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 vi.mock('../../repositories/question_repository');
 vi.mock('../../repositories/result_repository');
@@ -47,6 +48,7 @@ const buildPayload = (overrides: Partial<AnswerPayload> = {}): AnswerPayload => 
   elapsedSeconds: 1000,
   isTimedOut: false,
   prohibitedOperationCount: 0,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
   ...overrides,
 });
 

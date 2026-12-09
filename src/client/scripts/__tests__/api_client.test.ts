@@ -17,6 +17,7 @@ import {
   submitExamResult,
   verifyViewerAccessKey,
 } from '../api_client';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 const runner = {
   withSuccessHandler: vi.fn(),
@@ -75,6 +76,7 @@ const payload: AnswerPayload = {
   elapsedSeconds: 100,
   isTimedOut: false,
   prohibitedOperationCount: 0,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
 };
 
 describe('submitExamResult', () => {
@@ -233,6 +235,7 @@ describe('fetchExamResultDetail', () => {
       questionCount: 2,
       answerDetails: [],
       prohibitedOperationCount: 0,
+      copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
     };
 
     const promise = fetchExamResultDetail('secret-key', 2);

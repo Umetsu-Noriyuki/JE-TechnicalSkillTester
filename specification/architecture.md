@@ -136,19 +136,23 @@ src/
 │       │   ├── answer_detail_view.test.ts
 │       │   ├── quiz_view_controller.test.ts
 │       │   ├── text_input_guard.test.ts
+│       │   ├── copy_paste_classifier.test.ts
 │       │   └── viewer_view_controller.test.ts
 │       ├── timer.ts                    # 経過時間表示・残り時間閾値判定（9-2, 9-3章）
 │       ├── dom_helpers.ts              # createEl / getRequiredElement（DOM生成・取得の汎用ヘルパー、循環import回避のため独立ファイルとする）
 │       ├── api_client.ts               # google.script.run のPromiseラッパー（記述式バックグラウンド採点・閲覧画面の各呼び出しを含む）
 │       ├── answer_detail_view.ts       # 選択式・記述式共通の回答詳細カード描画（renderAnswerDetailList）。採点結果画面・閲覧画面の双方から利用（10-4, 15-4章）
 │       ├── quiz_view_controller.ts     # 画面遷移・入力チェック・時間切れ時の操作無効化・記述式採点結果のポーリング表示（6章, 9-3, 9-4, 10-1, 10-4章）
-│       ├── text_input_guard.ts         # 受験画面のカンニング防止：記述式入力欄のペースト・D&D・右クリック・ショートカット、設問のコピー等の抑止と禁止操作時の案内表示（9-5章）
+│       ├── text_input_guard.ts         # 受験画面のカンニング防止：記述式入力欄のペースト・D&D・右クリック・ショートカット、設問のコピー等の抑止と禁止操作時の案内表示。抑止した操作の種類（問題文のコピー／外部からのペースト／その他）と対象文字列を通知する（9-5章）
+│       ├── copy_paste_classifier.ts    # 抑止した問題文のコピー・外部からのペーストを、文字数でコピー・ペースト内訳の6区分へ分類・集計する（9-5章）
 │       └── viewer_view_controller.ts   # Access Key送信・検索条件送信・検索結果一覧／詳細の描画・PDFダウンロード（Base64→Blob→<a download>、15, 15-6章）
 │
 └── shared/                             # サーバー・クライアント双方が参照する型・定数（APIの契約）
     ├── __tests__/
     │   └── constants.test.ts
     ├── types/
+    │   ├── __tests__/
+    │   │   └── copy_paste_breakdown.test.ts
     │   ├── examinee_role.ts            # ExamineeRole = 'applicant' | 'newhire' | 'junior'（4章）
     │   ├── quiz_question.ts            # クライアントに返す出題データの型（正解情報を含まない）
     │   ├── answer_payload.ts           # submitResult / scoreDescriptiveQuestions等へ送信する回答データの型（10-1章）
@@ -158,7 +162,8 @@ src/
     │   ├── descriptive_scoring.ts      # 記述式バックグラウンド採点のポーリング状況・最終結果（全設問の回答詳細＋採点結果）の型（10-1章）
     │   ├── exam_result_search.ts       # 閲覧画面の検索条件・検索結果一覧要約の型（15-3章）
     │   ├── exam_result_detail.ts       # 閲覧画面の選択結果詳細の型（15-5章）
-    │   └── exam_result_pdf.ts          # downloadExamResultPdfの戻り値（Base64エンコード済みPDF・ファイル名）の型（15-6章）
+    │   ├── exam_result_pdf.ts          # downloadExamResultPdfの戻り値（Base64エンコード済みPDF・ファイル名）の型（15-6章）
+    │   └── copy_paste_breakdown.ts     # コピー・ペースト内訳の6区分・型と、生成・加算・正規化（不正値の0化）関数（9-5章, 11-2章V列）
     └── constants.ts                    # EXAM_DURATION_SEC, TOTAL_QUESTION_COUNT, CATEGORY_QUOTA, VIEWER_ACCESS_KEY_INVALID_ERROR_MESSAGE等
 ```
 

@@ -1,3 +1,4 @@
+import type { CopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 import type { CategoryScore } from '../../../shared/types/scoring_result';
 
 /** 記述式1問分の採点結果（「受験結果」シートN〜T列の1セル分、11-2章）。 */
@@ -44,4 +45,6 @@ export interface ExamResultRecord {
   descriptiveScoreCells: readonly DescriptiveScoreCell[];
   /** 禁止操作回数（11-2章 U列、9-5章）。 */
   prohibitedOperationCount: number;
+  /** コピー・ペースト内訳（11-2章 V列、9-5章）。JSON文字列として記録する。 */
+  copyPasteBreakdown: CopyPasteBreakdown;
 }

@@ -151,6 +151,12 @@
       <? if (detail.prohibitedOperationCount >= 1) { ?>
         <dt>禁止操作回数</dt>
         <dd><font color="#c4262e"><b><?= detail.prohibitedOperationCount ?>回</b></font></dd>
+        <dt>内訳</dt>
+        <dd>
+          <? Object.keys(detail.copyPasteBreakdown).forEach(function (category) { ?>
+            <div><?= category ?>：<?= detail.copyPasteBreakdown[category] ?>回</div>
+          <? }); ?>
+        </dd>
       <? } ?>
     </dl>
 

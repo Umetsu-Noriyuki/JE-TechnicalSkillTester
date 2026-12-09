@@ -1,3 +1,7 @@
+import {
+  COPY_PASTE_CATEGORIES,
+  type CopyPasteBreakdown,
+} from '../../shared/types/copy_paste_breakdown';
 import type { ExamResultDetail } from '../../shared/types/exam_result_detail';
 import type { ExamResultSearchFilter, ExamResultSummary } from '../../shared/types/exam_result_search';
 import { downloadExamResultPdf, fetchExamResultDetail, searchExamResults, verifyViewerAccessKey } from './api_client';
@@ -28,6 +32,8 @@ interface ViewerDetailElements {
   recordedAt: HTMLElement;
   prohibitedOperationLabel: HTMLElement;
   prohibitedOperationCount: HTMLElement;
+  copyPasteBreakdownLabel: HTMLElement;
+  copyPasteBreakdown: HTMLElement;
   scoreCmyk: HTMLElement;
   choiceSummary: HTMLElement;
   categoryTableBody: HTMLElement;
@@ -57,6 +63,8 @@ const getViewerDetailElements = (): ViewerDetailElements => ({
   recordedAt: getRequiredElement('viewer-detail-recorded-at'),
   prohibitedOperationLabel: getRequiredElement('viewer-detail-prohibited-operation-label'),
   prohibitedOperationCount: getRequiredElement('viewer-detail-prohibited-operation-count'),
+  copyPasteBreakdownLabel: getRequiredElement('viewer-detail-copy-paste-breakdown-label'),
+  copyPasteBreakdown: getRequiredElement('viewer-detail-copy-paste-breakdown'),
   scoreCmyk: getRequiredElement('viewer-detail-score-cmyk'),
   choiceSummary: getRequiredElement('viewer-detail-choice-summary'),
   categoryTableBody: getRequiredElement('viewer-detail-category-table-body'),
@@ -119,16 +127,46 @@ export const renderSearchResults = (
   }
 };
 
-/** 禁止操作回数（9-5章）を、1回以上の場合のみ表示する。0回の場合は見出しごと非表示にする。 */
+type ProhibitedOperationElements = Pick<
+  ViewerDetailElements,
+  | 'prohibitedOperationLabel'
+  | 'prohibitedOperationCount'
+  | 'copyPasteBreakdownLabel'
+  | 'copyPasteBreakdown'
+>;
+
+/** コピー・ペースト内訳（9-5章）を、区分ごとに「区分：N回」の1行ずつで描画する。 */
+const renderCopyPasteBreakdownLines = (
+  container: HTMLElement,
+  breakdown: CopyPasteBreakdown,
+): void => {
+  const lines = COPY_PASTE_CATEGORIES.map((category) =>
+    createEl('div', { text: `${category}：${breakdown[category]}回` }),
+  );
+  container.replaceChildren(...lines);
+};
+
+/**
+ * 禁止操作回数とコピー・ペースト内訳（9-5章）を、禁止操作回数が1回以上の場合のみ表示する。
+ * 0回の場合は見出しごと非表示にする。
+ */
 export const renderProhibitedOperationCount = (
-  elements: Pick<ViewerDetailElements, 'prohibitedOperationLabel' | 'prohibitedOperationCount'>,
+  elements: ProhibitedOperationElements,
   count: number,
+  breakdown: CopyPasteBreakdown,
 ): void => {
   const hasProhibitedOperation = count >= 1;
   const display = hasProhibitedOperation ? '' : 'none';
   elements.prohibitedOperationLabel.style.display = display;
   elements.prohibitedOperationCount.style.display = display;
+  elements.copyPasteBreakdownLabel.style.display = display;
+  elements.copyPasteBreakdown.style.display = hasProhibitedOperation ? 'flex' : 'none';
   elements.prohibitedOperationCount.textContent = hasProhibitedOperation ? `${count}回` : '—';
+  if (hasProhibitedOperation) {
+    renderCopyPasteBreakdownLines(elements.copyPasteBreakdown, breakdown);
+  } else {
+    elements.copyPasteBreakdown.replaceChildren();
+  }
 };
 
 /** 選択された受験結果の詳細を、採点結果画面と同等のレイアウトで描画する（15章）。 */
@@ -139,7 +177,11 @@ export const renderExamResultDetail = (elements: ViewerDetailElements, detail: E
     detail.employeeNumber !== '' || detail.department !== '' ? `${detail.employeeNumber} ／ ${detail.department}` : '—';
   elements.duration.textContent = detail.durationText;
   elements.recordedAt.textContent = formatRecordedAt(new Date(detail.recordedAt));
-  renderProhibitedOperationCount(elements, detail.prohibitedOperationCount);
+  renderProhibitedOperationCount(
+    elements,
+    detail.prohibitedOperationCount,
+    detail.copyPasteBreakdown,
+  );
   populateScoreCmyk(elements.scoreCmyk, detail.overallCorrectRate);
   elements.choiceSummary.textContent = `全${detail.questionCount}問の得点合計 ${detail.totalScore}点（選択式は正誤、記述式はGemini採点結果を含む）`;
   renderCategoryScoreTable(elements.categoryTableBody, detail.categoryScores);

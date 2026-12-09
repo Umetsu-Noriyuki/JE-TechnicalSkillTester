@@ -1,3 +1,4 @@
+import type { CopyPasteBreakdown } from './copy_paste_breakdown';
 import type { ExamineeRole } from './examinee_role';
 
 export interface QuestionAnswer {
@@ -31,4 +32,9 @@ export interface AnswerPayload {
    * クライアントで集計した値のため、サーバー側で0以上の整数であることを検証する。
    */
   prohibitedOperationCount: number;
+  /**
+   * 禁止操作のうち、問題文のコピー・外部からのペーストの文字数別内訳（9-5章）。「受験結果」シートV列へJSONで記録する。
+   * クライアントで集計した値のため、サーバー側で正規化（normalizeCopyPasteBreakdown）する。
+   */
+  copyPasteBreakdown: CopyPasteBreakdown;
 }

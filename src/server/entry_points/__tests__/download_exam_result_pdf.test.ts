@@ -4,6 +4,7 @@ import * as examResultQueryRepository from '../../repositories/exam_result_query
 import * as viewerLogRepository from '../../repositories/viewer_log_repository';
 import { downloadExamResultPdf } from '../download_exam_result_pdf';
 import * as includeModule from '../include';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 vi.mock('../../repositories/exam_result_query_repository');
 vi.mock('../../repositories/viewer_log_repository');
@@ -22,6 +23,7 @@ const buildRow = (overrides: Partial<ParsedExamResultRow> = {}): ParsedExamResul
     { questionId: 'q1', category: 'コーディング', subCategory: 'if文', format: 'choice', questionText: '問題1', answerContent: 'A', score: 100, isCorrect: true },
   ],
   prohibitedOperationCount: 0,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
   ...overrides,
 });
 

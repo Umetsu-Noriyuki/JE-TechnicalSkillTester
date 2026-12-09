@@ -160,6 +160,43 @@ describe('renderQuizQuestions', () => {
     expect(onBlockedOperation).toHaveBeenCalledTimes(1);
   });
 
+  test('【禁止操作】問題文を選択してコピーすると、選択した問題文をquestionTextCopyとして通知する', () => {
+    document.body.appendChild(container);
+    const onBlockedOperation = vi.fn();
+    renderQuizQuestions(container, [choiceQuestion], vi.fn(), onBlockedOperation);
+    const questionTextEl = Array.from(container.querySelectorAll('p')).find(
+      (el) => el.textContent === '選択式の問題文',
+    );
+    if (questionTextEl === undefined) throw new Error('question text not found');
+    const range = document.createRange();
+    range.selectNodeContents(questionTextEl);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+
+    questionTextEl.dispatchEvent(new Event('copy', { bubbles: true, cancelable: true }));
+
+    expect(onBlockedOperation).toHaveBeenCalledExactlyOnceWith({
+      type: 'questionTextCopy',
+      text: '選択式の問題文',
+    });
+    document.getSelection()?.removeAllRanges();
+    container.remove();
+  });
+
+  test('【禁止操作】記述式の入力欄へのペーストは、貼り付けようとした文字列をexternalPasteとして通知する', () => {
+    const onBlockedOperation = vi.fn();
+    renderQuizQuestions(container, [textQuestion], vi.fn(), onBlockedOperation);
+    const pasteEvent = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(pasteEvent, 'clipboardData', { value: { getData: () => '外部の回答' } });
+
+    container.querySelector('textarea')?.dispatchEvent(pasteEvent);
+
+    expect(onBlockedOperation).toHaveBeenCalledExactlyOnceWith({
+      type: 'externalPaste',
+      text: '外部の回答',
+    });
+  });
+
   test('【正常系】onBlockedOperationを省略しても禁止操作は抑止される', () => {
     renderQuizQuestions(container, [textQuestion], vi.fn());
 

@@ -3,6 +3,7 @@ import type { ParsedExamResultRow } from '../../domain/models/exam_result_row';
 import * as examResultQueryRepository from '../../repositories/exam_result_query_repository';
 import * as viewerLogRepository from '../../repositories/viewer_log_repository';
 import { getExamResultDetail } from '../get_exam_result_detail';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 vi.mock('../../repositories/exam_result_query_repository');
 vi.mock('../../repositories/viewer_log_repository');
@@ -40,6 +41,7 @@ const buildRow = (overrides: Partial<ParsedExamResultRow> = {}): ParsedExamResul
     },
   ],
   prohibitedOperationCount: 0,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
   ...overrides,
 });
 

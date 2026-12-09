@@ -3,6 +3,7 @@ import { PERMISSION_DENIED_ERROR_MESSAGE } from '../../shared/constants';
 import type { DescriptiveScoringPollStatus, DescriptiveScoringResult } from '../../shared/types/descriptive_scoring';
 import { isExamineeRole, type ExamineeRole } from '../../shared/types/examinee_role';
 import type { QuizQuestion } from '../../shared/types/quiz_question';
+import { createEmptyCopyPasteBreakdown, type CopyPasteBreakdown } from '../../shared/types/copy_paste_breakdown';
 import type { CategoryScore } from '../../shared/types/scoring_result';
 import type { SubmitResultResponse } from '../../shared/types/submit_result_response';
 import {
@@ -14,7 +15,13 @@ import {
 } from './api_client';
 import { renderAnswerDetailList } from './answer_detail_view';
 import { createEl, getRequiredElement } from './dom_helpers';
-import { applyCopyGuard, applyTextInputGuard, createBlockedOperationNotice } from './text_input_guard';
+import { recordBlockedOperation } from './copy_paste_classifier';
+import {
+  applyCopyGuard,
+  applyTextInputGuard,
+  createBlockedOperationNotice,
+  type BlockedOperation,
+} from './text_input_guard';
 import { createExamTimer, formatDurationJapanese, formatElapsedTime, isRemainingTimeWarning } from './timer';
 
 /** 記述式バックグラウンド採点のポーリング間隔（ミリ秒）。 */
@@ -71,7 +78,7 @@ const buildChoiceQuestionBody = (question: QuizQuestion, onAnswer: (questionId: 
 const buildTextQuestionBody = (
   question: QuizQuestion,
   onAnswer: (questionId: string) => void,
-  onBlocked: () => void,
+  onBlocked: (operation: BlockedOperation) => void,
 ): HTMLElement => {
   const textarea = createEl('textarea', { className: 'input' });
   textarea.style.minHeight = '120px';
@@ -87,13 +94,13 @@ const buildTextQuestionBody = (
 /**
  * 受験画面に全問題を描画する（5章, 9章）。区分・小区分は表示しない（7-4章）。
  * 各設問にはカンニング防止の操作抑止を設定し（9-5章）、禁止操作が行われた設問に案内文を表示したうえで
- * onBlockedOperation を呼ぶ（回数の集計用）。
+ * onBlockedOperation を呼ぶ（禁止操作回数・コピー・ペースト内訳の集計用）。
  */
 export const renderQuizQuestions = (
   container: HTMLElement,
   questions: readonly QuizQuestion[],
   onAnswer: (questionId: string) => void,
-  onBlockedOperation: () => void = () => undefined,
+  onBlockedOperation: (operation: BlockedOperation) => void = () => undefined,
 ): void => {
   container.replaceChildren();
 
@@ -104,9 +111,9 @@ export const renderQuizQuestions = (
     const numberEl = createEl('div', { className: 'quiz-question-number', text: `Q${index + 1}` });
 
     const notice = createBlockedOperationNotice();
-    const handleBlocked = (): void => {
+    const handleBlocked = (operation: BlockedOperation): void => {
       notice.show();
-      onBlockedOperation();
+      onBlockedOperation(operation);
     };
 
     const bodyEl = createEl('div', { className: 'quiz-question-body' });
@@ -122,7 +129,7 @@ export const renderQuizQuestions = (
 
     bodyEl.append(tag, textEl, answerBody, notice.element);
     wrapper.append(numberEl, bodyEl);
-    applyCopyGuard(wrapper, handleBlocked);
+    applyCopyGuard(wrapper, textEl, handleBlocked);
     container.appendChild(wrapper);
   });
 };
@@ -479,6 +486,8 @@ interface ExamProgress {
   isTimedOut: boolean;
   /** 受験中に抑止した禁止操作の回数（9-5章, 11-2章 U列）。 */
   prohibitedOperationCount: number;
+  /** 禁止操作のうち、問題文のコピー・外部からのペーストの文字数別内訳（9-5章, 11-2章 V列）。 */
+  copyPasteBreakdown: CopyPasteBreakdown;
 }
 
 /**
@@ -506,6 +515,7 @@ const finishExam = async (
     elapsedSeconds,
     isTimedOut,
     prohibitedOperationCount: progress.prohibitedOperationCount,
+    copyPasteBreakdown: progress.copyPasteBreakdown,
   };
 
   let response: SubmitResultResponse;
@@ -609,8 +619,10 @@ const startExam = async (): Promise<void> => {
   };
 
   let prohibitedOperationCount = 0;
-  const handleBlockedOperation = (): void => {
+  let copyPasteBreakdown = createEmptyCopyPasteBreakdown();
+  const handleBlockedOperation = (operation: BlockedOperation): void => {
     prohibitedOperationCount += 1;
+    copyPasteBreakdown = recordBlockedOperation(copyPasteBreakdown, operation);
   };
 
   renderQuizQuestions(quizElements.questionsContainer, questions, handleAnswer, handleBlockedOperation);
@@ -655,6 +667,7 @@ const startExam = async (): Promise<void> => {
       elapsedSeconds,
       isTimedOut,
       prohibitedOperationCount,
+      copyPasteBreakdown,
     });
     if (succeeded) {
       timer.stop();

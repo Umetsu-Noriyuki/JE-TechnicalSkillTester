@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ParsedExamResultRow } from '../../domain/models/exam_result_row';
 import * as examResultQueryRepository from '../../repositories/exam_result_query_repository';
 import { getDescriptiveScoringResult } from '../get_descriptive_scoring_result';
+import { createEmptyCopyPasteBreakdown } from '../../../shared/types/copy_paste_breakdown';
 
 vi.mock('../../repositories/exam_result_query_repository');
 
@@ -42,6 +43,7 @@ const buildRow = (overrides: Partial<ParsedExamResultRow> = {}): ParsedExamResul
     },
   ],
   prohibitedOperationCount: 0,
+  copyPasteBreakdown: createEmptyCopyPasteBreakdown(),
   ...overrides,
 });
 
